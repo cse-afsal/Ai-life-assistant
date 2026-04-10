@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Life Assistant Ultra UI</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--accent:#6366f1}
+body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text)}
+.container{padding:16px;padding-bottom:100px}
+.card{background:var(--card);padding:16px;border-radius:20px;margin-bottom:12px}
+button.primary{background:var(--accent);color:#fff;padding:12px;border:none;border-radius:14px;width:100%;margin-top:8px}
+input,textarea,select{width:100%;padding:12px;margin-top:8px;border-radius:12px;border:none}
+
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow:auto}
+.tab{padding:8px 14px;border-radius:12px;background:#334155}
+.tab.active{background:var(--accent)}
+
+.chat-box{height:220px;overflow-y:auto}
+.msg{margin:6px 0;padding:10px;border-radius:12px;max-width:70%}
+.user{background:#22c55e;color:#000;margin-left:auto}
+.ai{background:#334155}
+
+.fab{position:fixed;bottom:80px;right:20px;background:#6366f1;color:#fff;border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:26px}
+
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:#0008;display:none;justify-content:center;align-items:center}
+.modal-content{background:var(--card);padding:20px;border-radius:16px;width:90%;max-width:300px;text-align:center}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+<h2>AI Life Assistant ⚡</h2>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('home',this)">Home</div>
+  <div class="tab" onclick="switchTab('tasks',this)">Tasks</div>
+  <div class="tab" onclick="switchTab('health',this)">Health</div>
+  <div class="tab" onclick="switchTab('finance',this)">Finance</div>
+  <div class="tab" onclick="switchTab('focus',this)">Focus</div>
+  <div class="tab" onclick="switchTab('chat',this)">AI</div>
+  <div class="tab" onclick="switchTab('pdf',this)">PDF AI</div>
+</div>
+
+<!-- HOME -->
+<div id="home">
+  <div class="card">
+    <h3>👋 Welcome Back</h3>
+    <p id="greeting"></p>
+  </div>
+
+  <div class="card">
+    <h3>📊 Daily Overview</h3>
+    <p>Tasks: <span id="taskCount">0</span></p>
+    <p>Balance: ₹<span id="homeBalance">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>💡 AI Suggestion</h3>
+    <p id="aiTip">Stay consistent today 🚀</p>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div id="tasks" style="display:none">
+  <input id="taskInput" placeholder="Add task">
+  <button class="primary" onclick="addTask()">Add Task</button>
+  <ul id="taskList"></ul>
+</div>
+
+<!-- HEALTH -->
+<div id="health" style="display:none">
+  <div class="card">
+    <input id="steps" placeholder="Steps">
+    <input id="water" placeholder="Water (L)">
+    <input id="sleep" placeholder="Sleep (hrs)">
+    <button class="primary" onclick="addHealth()">Save</button>
+    <div id="healthData"></div>
+  </div>
+</div>
+
+<!-- FINANCE -->
+<div id="finance" style="display:none">
+  <div class="card">
+    <input id="income" placeholder="Income">
+    <button class="primary" onclick="addIncome()">Add</button>
+    <input id="expense" placeholder="Expense">
+    <button class="primary" onclick="addExpense()">Add</button>
+    <div id="balanceDisplay">Balance: ₹0</div>
+    <ul id="financeList"></ul>
+  </div>
+</div>
+
+<!-- FOCUS -->
+<div id="focus" style="display:none">
+  <div class="card">
+    <input id="focusTime" value="25">
+    <input id="breakTime" value="5">
+    <div id="timer">25:00</div>
+    <button class="primary" onclick="startTimer()">Start</button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat" style="display:none">
+  <div class="chat-box" id="chatBox"></div>
+  <input id="chatInput">
+  <button class="primary" onclick="sendMessage()">Send</button>
+</div>
+
+<!-- PDF -->
+<div id="pdf" style="display:none">
+  <div class="card">
+    <h3>📄 PDF Summarizer</h3>
+    <input type="file" id="pdfFile" accept="application/pdf">
+    <button class="primary" onclick="summarizePDF()">Summarize</button>
+    <p id="pdfStatus"></p>
+    <div class="card">
+      <p id="pdfSummary"></p>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="fab" onclick="quickAdd()">+</div>
+
+<div class="modal" id="breakModal">
+  <div class="modal-content">
+    <h3>Break Time!</h3>
+    <button class="primary" onclick="closeBreak()">Continue</button>
+  </div>
+</div>
+
+<script>
+
+// TAB
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['home','tasks','health','finance','focus','chat','pdf']
+  .forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById(id).style.display='block';
+}
+
+// TASKS
+let tasks=[];
+function addTask(){
+  if(taskInput.value){
+    tasks.push(taskInput.value);
+    taskInput.value='';
+    taskList.innerHTML=tasks.map(t=>`<li class='card'>${t}</li>`).join('');
+  }
+}
+
+// HEALTH
+function addHealth(){
+  healthData.innerHTML+=`<div class='card'>Steps:${steps.value}</div>`;
+}
+
+// FINANCE
+let balance=0;
+function addIncome(){balance+=+income.value;updateBalance();}
+function addExpense(){balance-=+expense.value;updateBalance();}
+function updateBalance(){balanceDisplay.innerText="Balance: ₹"+balance;}
+
+// CHAT
+function sendMessage(){
+  chatBox.innerHTML+=`<div class='msg user'>${chatInput.value}</div>`;
+  chatBox.innerHTML+=`<div class='msg ai'>Smart reply 🚀</div>`;
+}
+
+// TIMER
+let time=1500,interval;
+function startTimer(){
+  clearInterval(interval);
+  time=focusTime.value*60;
+  interval=setInterval(()=>{
+    if(time<=0){clearInterval(interval);alert("Done!");}
+    time--;
+    timer.innerText=Math.floor(time/60)+":"+("0"+time%60).slice(-2);
+  },1000);
+}
+
+// HOME
+setInterval(()=>{
+  taskCount.innerText=tasks.length;
+  homeBalance.innerText=balance;
+},2000);
+
+// QUICK ADD
+function quickAdd(){
+  let val=prompt("Task?");
+  if(val){tasks.push(val);}
+}
+
+// PDF SUMMARIZER
+async function summarizePDF(){
+  let file = pdfFile.files[0];
+  if(!file){pdfStatus.innerText="Upload PDF";return;}
+
+  pdfStatus.innerText="Reading...";
+
+  let reader=new FileReader();
+  reader.onload=async function(){
+    let pdf=await pdfjsLib.getDocument(new Uint8Array(this.result)).promise;
+    let text="";
+
+    for(let i=1;i<=pdf.numPages;i++){
+      let page=await pdf.getPage(i);
+      let content=await page.getTextContent();
+      text+=content.items.map(i=>i.str).join(" ");
+    }
+
+    pdfSummary.innerText=text.split(". ").slice(0,5).join(". ")+"...";
+    pdfStatus.innerText="Done!";
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+</script>
+
+</body>
+</html>
